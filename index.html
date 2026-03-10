@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dark Prince | Universal QR Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0b0b0b;
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            color: #0f0;
+        }
+        .scanner {
+            max-width: 700px;
+            width: 100%;
+            background: #111;
+            border: 2px solid #0f0;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 0 30px #0f03;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 1px dashed #0f0;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            font-size: 2.4rem;
+            letter-spacing: 4px;
+            text-shadow: 0 0 8px #0f0;
+        }
+        .header h3 {
+            color: #4f4;
+            font-size: 1rem;
+            margin: 5px 0;
+        }
+        .credit {
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+        .video-box {
+            position: relative;
+            background: #000;
+            border: 3px solid #0f0;
+            border-radius: 20px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            margin-bottom: 18px;
+        }
+        video, #previewImg {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        #previewImg {
+            position: absolute;
+            top: 0; left: 0;
+            background: #000;
+            display: none;
+        }
+        .status-badge {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111e;
+            border: 1px solid #0f0;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(4px);
+            z-index: 10;
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 18px 0;
+        }
+        .btn {
+            background: #111;
+            border: 2px solid #0f0;
+            color: #0f0;
+            padding: 12px 18px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 0 8px #0f0;
+            flex: 1 1 auto;
+            min-width: 120px;
+            justify-content: center;
+        }
+        .btn:hover:not(:disabled) {
+            background: #0f0;
+            color: #111;
+            box-shadow: 0 0 20px #0f0;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            border-color: #464;
+            cursor: not-allowed;
+        }
+        .btn-flash.active {
+            background: #0f0;
+            color: #111;
+        }
+        .file-label {
+            cursor: pointer;
+        }
+        #fileInput {
+            display: none;
+        }
+        /* result */
+        .result-panel {
+            background: #000;
+            border: 2px solid #0f0;
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+        .type-badge {
+            background: #0f0;
+            color: #111;
+            padding: 6px 18px;
+            border-radius: 30px;
+            display: inline-block;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+        .qr-text {
+            background: #1a1a1a;
+            border: 1px solid #0f0;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 1.1rem;
+            word-break: break-word;
+            max-height: 160px;
+            overflow-y: auto;
+            margin-bottom: 18px;
+        }
+        .action-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        /* history */
+        .history-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin: 15px 0 10px;
+        }
+        .history-list {
+            background: #0a0a0a;
+            border: 2px solid #0f0;
+            border-radius: 18px;
+            padding: 14px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: #111;
+            border: 1px solid #0f0;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .history-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+        .history-type {
+            background: #0f0;
+            color: #111;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-weight: bold;
+        }
+        .history-value {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-bottom: 8px;
+        }
+        .history-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .history-actions button {
+            background: transparent;
+            border: 1px solid #0f0;
+            color: #0f0;
+            border-radius: 30px;
+            padding: 4px 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .history-actions button:hover {
+            background: #0f0;
+            color: #111;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f0;
+            color: #111;
+            font-weight: bold;
+            padding: 12px 28px;
+            border-radius: 50px;
+            display: none;
+            z-index: 999;
+            box-shadow: 0 0 25px #0f0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 24px;
+            opacity: 0.5;
+            font-size: 0.9rem;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body>
+    <div class="scanner">
+        <div class="header">
+            <h1>DARK PRINCE</h1>
+            <h3>⚡ UNIVERSAL QR SCANNER ⚡</h3>
+            <div class="credit">Created by Dark prince | Credit: Tech Master</div>
+        </div>
+
+        <!-- video / preview area -->
+        <div class="video-box">
+            <video id="video" playsinline autoplay></video>
+            <img id="previewImg" alt="preview">
+            <div class="status-badge" id="status">⏸️ Idle</div>
+        </div>
+        <canvas id="canvas" style="display: none;"></canvas>
+
+        <!-- main buttons -->
+        <div class="button-group">
+            <button class="btn" id="startBtn">📷 START</button>
+            <button class="btn" id="stopBtn" disabled>⏹ STOP</button>
+            <button class="btn btn-flash" id="flashBtn" disabled>🔦 FLASH</button>
+            <button class="btn" id="switchBtn" disabled>🔄 SWITCH</button>
+        </div>
+
+        <!-- upload & history tools -->
+        <div class="button-group">
+            <label for="fileInput" class="btn file-label">🖼 UPLOAD IMAGE</label>
+            <input type="file" id="fileInput" accept="image/*">
+            <button class="btn" id="clearHistoryBtn">🗑 CLEAR</button>
+            <button class="btn" id="downloadHistoryBtn">⬇ .TXT</button>
+        </div>
+
+        <!-- auto open toggle -->
+        <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0;">
+            <input type="checkbox" id="autoOpenCheck" checked style="accent-color: #0f0; width: 18px; height: 18px;">
+            <label for="autoOpenCheck">🔗 স্বয়ংক্রিয় লিংক খুলুন</label>
+        </div>
+
+        <!-- result card -->
+        <div class="result-panel" id="resultPanel">
+            <span class="type-badge" id="resultType">📄 TEXT</span>
+            <div class="qr-text" id="resultText"></div>
+            <div class="action-row" id="actionRow">
+                <button class="btn" id="copyResultBtn">📋 COPY</button>
+                <!-- dynamic action will be inserted here -->
+            </div>
+        </div>
+
+        <!-- history header -->
+        <div class="history-head">
+            <h2>📜 ইতিহাস (সর্বশেষ ২০)</h2>
+        </div>
+        <div class="history-list" id="historyList">
+            <div style="color: #464; text-align: center;">কোনো স্ক্যান ইতিহাস নেই</div>
+        </div>
+        <div class="footer">Dark Prince Cyber Scanner v4.0</div>
+    </div>
+
+    <div class="toast" id="toastMsg">Copied!</div>
+
+    <script>
+        (function() {
+            // ----- DOM elements -----
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const previewImg = document.getElementById('previewImg');
+            const statusDiv = document.getElementById('status');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const flashBtn = document.getElementById('flashBtn');
+            const switchBtn = document.getElementById('switchBtn');
+            const fileInput = document.getElementById('fileInput');
+            const autoOpenCheck = document.getElementById('autoOpenCheck');
+            const resultPanel = document.getElementById('resultPanel');
+            const resultType = document.getElementById('resultType');
+            const resultText = document.getElementById('resultText');
+            const actionRow = document.getElementById('actionRow');
+            const copyResultBtn = document.getElementById('copyResultBtn');
+            const historyList = document.getElementById('historyList');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            const downloadHistoryBtn = document.getElementById('downloadHistoryBtn');
+            const toast = document.getElementById('toastMsg');
+
+            // ----- state -----
+            let currentStream = null;
+            let scanInterval = null;
+            let torch = false;
+            let activeDeviceId = null;
+            let devices = [];
+            let history = [];
+            let lastResult = null;
+
+            // ----- helper functions -----
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.style.display = 'block';
+                setTimeout(() => toast.style.display = 'none', 1500);
+            }
+
+            // QR type detection
+            function detectType(text) {
+                if (text.startsWith('http://') || text.startsWith('https://')) return { type: 'URL', icon: '🔗' };
+                if (text.startsWith('mailto:')) return { type: 'EMAIL', icon: '📧' };
+                if (text.startsWith('tel:')) return { type: 'PHONE', icon: '📞' };
+                if (text.startsWith('WIFI:')) return { type: 'WIFI', icon: '📶' };
+                if (text.startsWith('geo:')) return { type: 'LOCATION', icon: '📍' };
+                if (text.startsWith('sms:') || text.startsWith('smsto:')) return { type: 'SMS', icon: '💬' };
+                return { type: 'TEXT', icon: '📄' };
+            }
+
+            // format display text
+            function formatText(text, type) {
+                if (type === 'WIFI') {
+                    const ssid = text.match(/S:([^;]*)/);
+                    const pass = text.match(/P:([^;]*)/);
+                    const enc = text.match(/T:([^;]*)/);
+                    return `SSID: ${ssid ? ssid[1] : ''}\nSecurity: ${enc ? enc[1] : ''}\nPassword: ${pass ? pass[1] : ''}`;
+                }
+                if (type === 'EMAIL') return text.replace('mailto:', '');
+                if (type === 'PHONE') return text.replace('tel:', '');
+                if (type === 'LOCATION') return text.replace('geo:', '');
+                return text;
+            }
+
+            // load/save history
+            function loadHistory() {
+                const saved = localStorage.getItem('darkPrinceQRHistory');
+                if (saved) {
+                    try { history = JSON.parse(saved); } catch { history = []; }
+                    if (!Array.isArray(history)) history = [];
+                    if (history.length > 20) history = history.slice(0, 20);
+                } else history = [];
+                renderHistory();
+            }
+            function saveHistory() {
+                localStorage.setItem('darkPrinceQRHistory', JSON.stringify(history));
+            }
+            function addToHistory(text, type) {
+                const entry = { text, type, time: new Date().toLocaleString() };
+                history.unshift(entry);
+                if (history.length > 20) history.pop();
+                saveHistory();
+                renderHistory();
+            }
+
+            function renderHistory() {
+                if (history.length === 0) {
+                    historyList.innerHTML = '<div style="color:#464; text-align:center;">কোনো স্ক্যান ইতিহাস নেই</div>';
+                    return;
+                }
+                let html = '';
+                history.forEach((item, idx) => {
+                    const typeInfo = item.type ? { icon: detectType(item.text).icon } : detectType(item.text);
+                    html += `<div class="history-item">
+                        <div class="history-meta">
+                            <span class="history-type">${typeInfo.icon} ${item.type || detectType(item.text).type}</span>
+                            <span>${item.time}</span>
+                        </div>
+                        <div class="history-value" title="${item.text}">${item.text.substring(0, 50)}${item.text.length>50?'...':''}</div>
+                        <div class="history-actions">
+                            <button onclick="copyText('${item.text.replace(/'/g, "\\'")}')">📋 কপি</button>
+                            ${ (item.type==='URL'||item.type==='EMAIL'||item.type==='PHONE'||item.type==='LOCATION'||item.type==='SMS') ? `<button onclick="openLink('${item.text.replace(/'/g, "\\'")}')">🔗 খুলুন</button>` : '' }
+                        </div>
+                    </div>`;
+                });
+                historyList.innerHTML = html;
+            }
+
+            window.copyText = (t) => { navigator.clipboard.writeText(t).then(()=>showToast('কপি করা হয়েছে')); };
+            window.openLink = (url) => {
+                try { window.open(url, '_blank'); } catch { showToast('খোলা যায়নি'); }
+            };
+
+            // process QR data
+            function processQR(data) {
+                if (!data || (lastResult && lastResult === data)) return;
+                lastResult = data;
+                const { type, icon } = detectType(data);
+                addToHistory(data, type);
+
+                // show result
+                resultType.innerHTML = `${icon} ${type}`;
+                resultText.innerText = formatText(data, type);
+                resultPanel.style.display = 'block';
+
+                // clear previous dynamic button (except copy)
+                while (actionRow.children.length > 1) actionRow.removeChild(actionRow.lastChild);
+
+                // add specific action
+                if (type === 'URL') {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = '🔗 OPEN LINK';
+                    btn.onclick = () => window.open(data, '_blank');
+                    actionRow.appendChild(btn);
+                    if (autoOpenCheck.checked) window.open(data, '_blank');
+                } else if (type === 'EMAIL') {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = '📧 SEND EMAIL';
+                    btn.onclick = () => window.location.href = data;
+                    actionRow.appendChild(btn);
+                } else if (type === 'PHONE') {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = '📞 CALL';
+                    btn.onclick = () => window.location.href = data;
+                    actionRow.appendChild(btn);
+                } else if (type === 'LOCATION') {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = '📍 OPEN MAP';
+                    btn.onclick = () => window.location.href = data;
+                    actionRow.appendChild(btn);
+                } else if (type === 'SMS') {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = '💬 SEND SMS';
+                    btn.onclick = () => window.location.href = data;
+                    actionRow.appendChild(btn);
+                } else if (type === 'WIFI') {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = '📋 COPY PASSWORD';
+                    btn.onclick = () => {
+                        const pass = data.match(/P:([^;]*)/);
+                        if (pass && pass[1]) { navigator.clipboard.writeText(pass[1]).then(()=>showToast('পাসওয়ার্ড কপি!')); }
+                        else showToast('পাসওয়ার্ড পাওয়া যায়নি');
+                    };
+                    actionRow.appendChild(btn);
+                }
+
+                statusDiv.innerText = '✅ QR detected';
+                setTimeout(() => { if (currentStream) statusDiv.innerText = '🔍 Scanning...'; }, 1500);
+            }
+
+            // frame scan
+            function scanFrame() {
+                if (!video.videoWidth) return;
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0);
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, canvas.width, canvas.height, { inversionAttempts: 'dontInvert' });
+                if (code) processQR(code.data);
+            }
+
+            // camera handling
+            async function startCamera(deviceId = null) {
+                try {
+                    if (currentStream) stopCamera();
+                    const constraints = {
+                        video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }
+                    };
+                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    currentStream = stream;
+                    video.srcObject = stream;
+                    await video.play();
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+                    flashBtn.disabled = false;
+                    switchBtn.disabled = false;
+                    statusDiv.innerText = '🔍 Scanning...';
+
+                    const track = stream.getVideoTracks()[0];
+                    activeDeviceId = track.getSettings().deviceId;
+
+                    // torch capability
+                    if (track.getCapabilities && track.getCapabilities().torch) flashBtn.disabled = false;
+                    else flashBtn.disabled = true;
+
+                    if (scanInterval) clearInterval(scanInterval);
+                    scanInterval = setInterval(scanFrame, 500);
+
+                    devices = await navigator.mediaDevices.enumerateDevices();
+                    devices = devices.filter(d => d.kind === 'videoinput');
+                    if (devices.length < 2) switchBtn.disabled = true;
+                } catch (e) {
+                    alert('Camera error: ' + e.message);
+                }
+            }
+
+            function stopCamera() {
+                if (scanInterval) { clearInterval(scanInterval); scanInterval = null; }
+                if (currentStream) {
+                    currentStream.getTracks().forEach(t => t.stop());
+                    currentStream = null;
+                }
+                video.srcObject = null;
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                flashBtn.disabled = true;
+                switchBtn.disabled = true;
+                flashBtn.classList.remove('active');
+                torch = false;
+                statusDiv.innerText = '⏸️ Idle';
+            }
+
+            async function toggleFlash() {
+                if (!currentStream) return;
+                const track = currentStream.getVideoTracks()[0];
+                try {
+                    torch = !torch;
+                    await track.applyConstraints({ advanced: [{ torch }] });
+                    flashBtn.classList.toggle('active', torch);
+                } catch { torch = false; flashBtn.classList.remove('active'); }
+            }
+
+            async function switchCamera() {
+                if (devices.length < 2) return;
+                const idx = devices.findIndex(d => d.deviceId === activeDeviceId);
+                const next = devices[(idx + 1) % devices.length].deviceId;
+                await startCamera(next);
+            }
+
+            // image upload
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    previewImg.src = ev.target.result;
+                    previewImg.style.display = 'block';
+                    statusDiv.innerText = '⏳ Processing image...';
+                };
+                reader.readAsDataURL(file);
+                previewImg.onload = () => {
+                    canvas.width = previewImg.naturalWidth;
+                    canvas.height = previewImg.naturalHeight;
+                    ctx.drawImage(previewImg, 0, 0);
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const code = jsQR(imageData.data, canvas.width, canvas.height);
+                    if (code) { processQR(code.data); statusDiv.innerText = '✅ QR found'; }
+                    else { statusDiv.innerText = '❌ No QR'; showToast('QR code পাওয়া যায়নি'); }
+                };
+            });
+
+            // copy result
+            copyResultBtn.addEventListener('click', () => {
+                if (lastResult) navigator.clipboard.writeText(lastResult).then(() => showToast('কপি হয়েছে'));
+            });
+
+            // clear history
+            clearHistoryBtn.addEventListener('click', () => {
+                if (confirm('সমস্ত ইতিহাস মুছে ফেলবেন?')) {
+                    history = [];
+                    saveHistory();
+                    renderHistory();
+                }
+            });
+
+            // download history
+            downloadHistoryBtn.addEventListener('click', () => {
+                if (history.length === 0) { showToast('ইতিহাস খালি'); return; }
+                let content = 'Dark Prince QR Scanner History\n';
+                content += `Generated: ${new Date().toLocaleString()}\n`;
+                content += '========================\n\n';
+                history.forEach((h, i) => {
+                    content += `${i+1}. [${h.time}] [${h.type}] ${h.text}\n`;
+                });
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'dark_prince_history.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            // event listeners
+            startBtn.addEventListener('click', () => startCamera());
+            stopBtn.addEventListener('click', stopCamera);
+            flashBtn.addEventListener('click', toggleFlash);
+            switchBtn.addEventListener('click', switchCamera);
+
+            // init
+            loadHistory();
+
+            // cleanup
+            window.addEventListener('beforeunload', () => {
+                if (scanInterval) clearInterval(scanInterval);
+                if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+            });
+        })();
+    </script>
+</body>
+</html>
